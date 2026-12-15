@@ -680,6 +680,35 @@ if('IntersectionObserver' in window){
   }, {rootMargin:'-40% 0px -50% 0px'});
   sections.forEach(function(s){ navIo.observe(s); });
 }
+
+//This is for tracking visitors
+  window.addEventListener('load', function () {
+    // 1. Ignore bots/crawlers so link previews don't spam your inbox
+    if (/bot|crawler|spider|crawling|headless|preview/i.test(navigator.userAgent)) return;
+
+    // 2. Only send 1 email per browsing session (prevents refresh spam)
+    if (sessionStorage.getItem('visit_logged')) return;
+
+    // 3. Optional: Ignore your own visits if you set localStorage.setItem('ignore_me', 'true') in browser console
+    if (localStorage.getItem('ignore_me') === 'true') return;
+
+    fetch('https://script.google.com/macros/s/AKfycbzpevkI8bpQZfsqBQ6hVX_IPgteTKdFcPSzuK3lhGCHc6_NFbznIyJc95FClMLYrQcuyA/exec', {
+      method: 'POST',
+      mode: 'no-cors', // Required for Google Apps Script cross-origin requests
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        page: window.location.href,
+        referrer: document.referrer || 'Direct / Bookmark',
+        device: navigator.userAgent,
+        time: new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
+      })
+    }).then(() => {
+      sessionStorage.setItem('visit_logged', 'true');
+    }).catch(err => console.error('Tracker error:', err));
+  });
+
 </script>
 
 </body>
