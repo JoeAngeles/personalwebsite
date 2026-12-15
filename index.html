@@ -681,7 +681,7 @@ if('IntersectionObserver' in window){
   sections.forEach(function(s){ navIo.observe(s); });
 }
 
- /* visitor email notification with location & time stayed */
+ /* visitor email notification on tab switch or close */
 (function () {
   if (/bot|crawler|spider|crawling|headless|preview/i.test(navigator.userAgent)) return;
   if (localStorage.getItem('ignore_me') === 'true') return;
@@ -689,15 +689,14 @@ if('IntersectionObserver' in window){
   var startTime = Date.now();
   var arrivalTime = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
   var geoData = {};
-  var emailSent = false;
+  var alreadySentForThisView = false;
 
-  // 1. Grab location quietly when they arrive (note: /json/ endpoint is required)
+  // Grab location quietly on load
   fetch('https://ipapi.co')
     .then(function (res) { return res.json(); })
     .then(function (data) { geoData = data; })
     .catch(function () { geoData = {}; });
 
-  // 2. Format milliseconds into readable minutes & seconds
   function formatDuration(ms) {
     var totalSeconds = Math.round(ms / 1000);
     if (totalSeconds < 60) return totalSeconds + ' sec';
@@ -706,13 +705,16 @@ if('IntersectionObserver' in window){
     return minutes + ' min ' + seconds + ' sec';
   }
 
-  // 3. Send the email when the visitor leaves or switches away from the tab
-  function logVisitOnExit() {
-    if (emailSent || sessionStorage.getItem('visit_logged')) return;
-    emailSent = true;
-    sessionStorage.setItem('visit_logged', 'true');
+  function sendExitNotification() {
+    if (alreadySentForThisView) return;
+    
+    var elapsedMs = Date.now() - startTime;
+    // Optional: Ignore accidental 1-second misclicks
+    if (elapsedMs < 2000) return;
 
-    var durationStr = formatDuration(Date.now() - startTime);
+    alreadySentForThisView = true;
+
+    var durationStr = formatDuration(elapsedMs);
     var locationStr = geoData.city
       ? (geoData.city + ', ' + geoData.region + ', ' + geoData.country_name)
       : 'Unknown (Blocked by AdBlocker)';
@@ -729,9 +731,8 @@ if('IntersectionObserver' in window){
       time: arrivalTime
     });
 
-    var webhookUrl = 'https://script.google.com/macros/library/d/1Qb7FSC-q10Mb4Ao1aNGE2r4JKfeDxATqZ2kHpwrp1saSKHI_U9ShbOlT/2';
+    var webhookUrl = 'https://script.google.com/macros/s/AKfycbzpevkI8bpQZfsqBQ6hVX_IPgteTKdFcPSzuK3lhGCHc6_NFbznIyJc95FClMLYrQcuyA/exec';
 
-    // sendBeacon guarantees delivery even as the browser tab is closing
     if (navigator.sendBeacon) {
       var blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
       navigator.sendBeacon(webhookUrl, blob);
@@ -746,12 +747,20 @@ if('IntersectionObserver' in window){
     }
   }
 
+  // Triggers when tab is switched, minimized, or closed
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
-      logVisitOnExit();
+      sendExitNotification();
+    } else if (document.visibilityState === 'visible') {
+      // Reset timer if they switch back to your tab later
+      startTime = Date.now();
+      arrivalTime = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
+      alreadySentForThisView = false;
     }
   });
-  window.addEventListener('pagehide', logVisitOnExit);
+
+  // Backup trigger specifically for closing the browser/tab
+  window.addEventListener('pagehide', sendExitNotification);
 })();
 
 </script>
