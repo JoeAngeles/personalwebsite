@@ -681,33 +681,78 @@ if('IntersectionObserver' in window){
   sections.forEach(function(s){ navIo.observe(s); });
 }
 
-//This is for tracking visitors
-  window.addEventListener('load', function () {
-    // 1. Ignore bots/crawlers so link previews don't spam your inbox
-    if (/bot|crawler|spider|crawling|headless|preview/i.test(navigator.userAgent)) return;
+ /* visitor email notification with location & time stayed */
+(function () {
+  if (/bot|crawler|spider|crawling|headless|preview/i.test(navigator.userAgent)) return;
+  if (localStorage.getItem('ignore_me') === 'true') return;
 
-    // 2. Only send 1 email per browsing session (prevents refresh spam)
-    if (sessionStorage.getItem('visit_logged')) return;
+  var startTime = Date.now();
+  var arrivalTime = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
+  var geoData = {};
+  var emailSent = false;
 
-    // 3. Optional: Ignore your own visits if you set localStorage.setItem('ignore_me', 'true') in browser console
-    if (localStorage.getItem('ignore_me') === 'true') return;
+  // 1. Grab location quietly when they arrive (note: /json/ endpoint is required)
+  fetch('https://ipapi.co')
+    .then(function (res) { return res.json(); })
+    .then(function (data) { geoData = data; })
+    .catch(function () { geoData = {}; });
 
-    fetch('https://script.google.com/macros/s/AKfycbzpevkI8bpQZfsqBQ6hVX_IPgteTKdFcPSzuK3lhGCHc6_NFbznIyJc95FClMLYrQcuyA/exec', {
-      method: 'POST',
-      mode: 'no-cors', // Required for Google Apps Script cross-origin requests
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
-      body: JSON.stringify({
-        page: window.location.href,
-        referrer: document.referrer || 'Direct / Bookmark',
-        device: navigator.userAgent,
-        time: new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
-      })
-    }).then(() => {
-      sessionStorage.setItem('visit_logged', 'true');
-    }).catch(err => console.error('Tracker error:', err));
+  // 2. Format milliseconds into readable minutes & seconds
+  function formatDuration(ms) {
+    var totalSeconds = Math.round(ms / 1000);
+    if (totalSeconds < 60) return totalSeconds + ' sec';
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    return minutes + ' min ' + seconds + ' sec';
+  }
+
+  // 3. Send the email when the visitor leaves or switches away from the tab
+  function logVisitOnExit() {
+    if (emailSent || sessionStorage.getItem('visit_logged')) return;
+    emailSent = true;
+    sessionStorage.setItem('visit_logged', 'true');
+
+    var durationStr = formatDuration(Date.now() - startTime);
+    var locationStr = geoData.city
+      ? (geoData.city + ', ' + geoData.region + ', ' + geoData.country_name)
+      : 'Unknown (Blocked by AdBlocker)';
+
+    var payload = JSON.stringify({
+      duration: durationStr,
+      city: geoData.city || 'Unknown',
+      location: locationStr,
+      org: geoData.org || 'Unknown',
+      ip: geoData.ip || 'Unknown',
+      page: window.location.href,
+      referrer: document.referrer || 'Direct / Bookmark',
+      device: navigator.userAgent,
+      time: arrivalTime
+    });
+
+    var webhookUrl = 'https://script.google.com/macros/library/d/1Qb7FSC-q10Mb4Ao1aNGE2r4JKfeDxATqZ2kHpwrp1saSKHI_U9ShbOlT/2';
+
+    // sendBeacon guarantees delivery even as the browser tab is closing
+    if (navigator.sendBeacon) {
+      var blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+      navigator.sendBeacon(webhookUrl, blob);
+    } else {
+      fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: payload
+      });
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      logVisitOnExit();
+    }
   });
+  window.addEventListener('pagehide', logVisitOnExit);
+})();
 
 </script>
 
