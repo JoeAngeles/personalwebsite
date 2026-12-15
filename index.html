@@ -11,7 +11,8 @@
 <style>
 :root{
   --bg:#14181D;
-  --panel:#1B2027;JE logo
+  --panel:#1B2027;
+  --panel-2:#232A33;
   --panel-3:#2C3440;
   --line:rgba(255,255,255,0.09);
   --line-strong:rgba(255,255,255,0.18);
@@ -217,6 +218,11 @@ section{padding:84px 0; border-bottom:1px solid var(--line);}
 .project-stack{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;}
 .project-stack span{font-family:var(--font-mono); font-size:10px; padding:4px 9px; border:1px solid var(--line-strong); color:var(--yellow); letter-spacing:0.02em;}
 .project-card p{font-size:13.5px; color:var(--text-soft); line-height:1.65;}
+.video-demo{margin-top:64px; scroll-margin-top:90px;}
+.video-title{font-family:var(--font-display); font-size:22px; margin-bottom:10px;}
+.video-sub{font-size:14px; color:var(--text-soft); line-height:1.65; max-width:760px; margin-bottom:22px;}
+.video-frame{padding:10px;}
+.video-frame video{display:block; width:100%; aspect-ratio:16/9; background:#000;}
 .projects-more{text-align:center; margin-top:32px; font-family:var(--font-mono); font-size:13px; color:var(--text-soft);}
 
 /* FOOTER */
@@ -565,30 +571,30 @@ footer{padding:76px 0 0;}
     </div>
     <div class="projects-grid reveal">
 
-      <a class="project-card" href="#" target="_blank" rel="noopener">
+      <a class="project-card" href="#demo">
         <h3>ITSM Ticketing App</h3>
         <div class="project-stack"><span>Power Apps</span><span>SharePoint</span><span>Power Automate</span><span>Power BI</span></div>
         <p>A canvas app integrated with SharePoint to raise, track and close IT support tickets, with automated email notifications and filtered gallery views. Improved ticket visibility and cut resolution time.</p>
       </a>
 
-      <a class="project-card" href="#" target="_blank" rel="noopener">
+      <a class="project-card" href="#demo">
         <h3>Leave Tracker App</h3>
         <div class="project-stack"><span>Power Apps</span><span>SharePoint</span><span>Power Automate</span><span>Power BI</span></div>
         <p>Lets employees submit leave requests and managers approve or reject them in one click, with automated email notifications at every step. Reduced manual HR tracking and improved accuracy.</p>
       </a>
 
-      <a class="project-card" href="#" target="_blank" rel="noopener">
-        <h3>Employee Onboarding App</h3>
-        <div class="project-stack"><span>Power Apps</span><span>Dataverse</span><span>Power Automate</span><span>Power BI</span></div>
-        <p>An onboarding system on Dataverse managing requests, task assignments and employee records, with role-based access for HR and department managers and automated reminders throughout.</p>
-      </a>
-
-      <a class="project-card" href="#" target="_blank" rel="noopener">
-        <h3>Node Alert Monitoring Automation</h3>
-        <div class="project-stack"><span>Power Automate</span><span>Outlook</span></div>
-        <p>An automated monitoring workflow that parses infrastructure alert emails, extracts node name, IP and downtime details, validates them, and escalates automatically if downtime persists — cutting manual monitoring effort.</p>
-      </a>
-
+    </div>
+    <!-- VIDEO DEMO -->
+    <div class="video-demo reveal" id="demo">
+      <div class="eyebrow">Video demo</div>
+      <h3 class="video-title">ITSM Ticketing App &amp; Leave Tracker App</h3>
+      <p class="video-sub">A short walkthrough of both Power Apps canvas apps: ticket creation, assignment and status updates, calendar, search and notifications in the ITSM app, plus leave balances, approvals and email notifications in the Leave Tracker.</p>
+      <div class="bezel video-frame">
+        <video controls preload="metadata" playsinline poster="assets/demo-poster.jpg">
+          <source src="assets/ITSM_LeaveTracker_Demo.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
     </div>
     <!-- Portfolio Link <div class="projects-more">More on <a href="https://github.com/JoeAngeles" target="_blank" rel="noopener" style="color:var(--yellow); text-decoration:underline;">GitHub ↗</a></div> -->
   </div>
