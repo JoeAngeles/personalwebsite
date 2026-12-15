@@ -681,86 +681,71 @@ if('IntersectionObserver' in window){
   sections.forEach(function(s){ navIo.observe(s); });
 }
 
- /* visitor email notification on tab switch or close */
+ /* visitor email notification: Time Stayed, Opened At (PHT), Location */
 (function () {
-  if (/bot|crawler|spider|crawling|headless|preview/i.test(navigator.userAgent)) return;
-  if (localStorage.getItem('ignore_me') === 'true') return;
+  var webhookUrl = 'https://script.google.com/macros/s/AKfycbzpevkI8bpQZfsqBQ6hVX_IPgteTKdFcPSzuK3lhGCHc6_NFbznIyJc95FClMLYrQcuyA/exec'; // <-- Paste your /exec URL here
 
   var startTime = Date.now();
-  var arrivalTime = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
-  var geoData = {};
-  var alreadySentForThisView = false;
+  var openedAt = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
+  var locationStr = 'Unknown';
+  var sent = false;
 
-  // Grab location quietly on load
+  // Fetch visitor's approximate location on load
   fetch('https://ipapi.co')
     .then(function (res) { return res.json(); })
-    .then(function (data) { geoData = data; })
-    .catch(function () { geoData = {}; });
+    .then(function (data) {
+      if (data && data.city) {
+        locationStr = data.city + ', ' + data.region + ', ' + data.country_name;
+      }
+    })
+    .catch(function () {
+      locationStr = 'Unknown';
+    });
 
   function formatDuration(ms) {
-    var totalSeconds = Math.round(ms / 1000);
+    var totalSeconds = Math.max(1, Math.round(ms / 1000));
     if (totalSeconds < 60) return totalSeconds + ' sec';
     var minutes = Math.floor(totalSeconds / 60);
     var seconds = totalSeconds % 60;
     return minutes + ' min ' + seconds + ' sec';
   }
 
-  function sendExitNotification() {
-    if (alreadySentForThisView) return;
-    
-    var elapsedMs = Date.now() - startTime;
-    // Optional: Ignore accidental 1-second misclicks
-    if (elapsedMs < 2000) return;
+  function stopTimerAndSend() {
+    if (sent) return;
+    sent = true;
 
-    alreadySentForThisView = true;
-
-    var durationStr = formatDuration(elapsedMs);
-    var locationStr = geoData.city
-      ? (geoData.city + ', ' + geoData.region + ', ' + geoData.country_name)
-      : 'Unknown (Blocked by AdBlocker)';
+    var durationStr = formatDuration(Date.now() - startTime);
 
     var payload = JSON.stringify({
       duration: durationStr,
-      city: geoData.city || 'Unknown',
-      location: locationStr,
-      org: geoData.org || 'Unknown',
-      ip: geoData.ip || 'Unknown',
-      page: window.location.href,
-      referrer: document.referrer || 'Direct / Bookmark',
-      device: navigator.userAgent,
-      time: arrivalTime
+      time: openedAt,
+      location: locationStr
     });
 
-    var webhookUrl = 'https://script.google.com/macros/s/AKfycbzpevkI8bpQZfsqBQ6hVX_IPgteTKdFcPSzuK3lhGCHc6_NFbznIyJc95FClMLYrQcuyA/exec';
-
-    if (navigator.sendBeacon) {
-      var blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
-      navigator.sendBeacon(webhookUrl, blob);
-    } else {
-      fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        keepalive: true,
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: payload
-      });
-    }
+    fetch(webhookUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: payload
+    }).catch(function (err) {
+      console.error('Tracker error:', err);
+    });
   }
 
-  // Triggers when tab is switched, minimized, or closed
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
-      sendExitNotification();
+      stopTimerAndSend();
     } else if (document.visibilityState === 'visible') {
-      // Reset timer if they switch back to your tab later
       startTime = Date.now();
-      arrivalTime = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
-      alreadySentForThisView = false;
+      openedAt = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
+      sent = false;
     }
   });
 
-  // Backup trigger specifically for closing the browser/tab
-  window.addEventListener('pagehide', sendExitNotification);
+  window.addEventListener('pagehide', stopTimerAndSend);
 })();
 
 </script>
